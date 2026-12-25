@@ -6,7 +6,12 @@
 
 public import Foundation
 
-public let Files = FileManager.default
+#if canImport(Darwin)
+    // SAFETY: allocated once and never replaced; Foundation documents the shared file manager as safe to call from any thread.
+    @safe nonisolated(unsafe) public let Files = FileManager.default
+#else
+    public let Files = FileManager.default
+#endif
 
 public func + (leftpath: URL, rightpath: String) -> URL {
     leftpath.appendingPathComponent(rightpath)

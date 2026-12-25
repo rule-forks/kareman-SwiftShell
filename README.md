@@ -41,6 +41,7 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 ## What differs from SwiftShell 5.1.1
 
 - added `MainContext`: it conforms to `Sendable` and `SendableMetatype`, because the global `main` that holds it is read from any thread and Swift 6 asks this of a global. The class is SwiftShell's, unchanged, and does not lock.
+- different `SwiftShell.Files` on macOS: it is declared `nonisolated(unsafe)`, because Foundation's `FileManager` is not `Sendable` there and Swift 6 asks this of a global. It holds the same `FileManager.default`, and every use of it compiles as before.
 - input `a command that cannot be started`: for a path that is missing or not executable, `exitcode` and `succeeded` answer 127 and false, where SwiftShell ends the program inside Foundation's `terminationStatus`. 127 is the code SwiftShell documents for `CommandError.inAccessibleExecutable`.
 
 ## License
