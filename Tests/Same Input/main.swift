@@ -73,12 +73,12 @@ struct Command {
 		way = random.pick(Way.allCases)
 	}
 
-	/// The same command without accents in its arguments and variables.
-	var unaccented: Command {
-		func plain(_ text: String) -> String { text.folding(options: .diacriticInsensitive, locale: nil) }
+	/// The same command with each accented letter as a letter and its accent apart, the form Foundation gives a command on macOS.
+	/// Both sides agree on it only where the original changes the form and nothing else, and this package changes nothing.
+	var decomposed: Command {
 		var command = self
-		command.arguments = arguments.map(plain)
-		command.environment = environment.mapValues(plain)
+		command.arguments = arguments.map(\.decomposedStringWithCanonicalMapping)
+		command.environment = environment.mapValues(\.decomposedStringWithCanonicalMapping)
 		return command
 	}
 
@@ -118,7 +118,7 @@ Same(
 			command.launches = true
 			return command
 		}),
-		("an accented letter in an argument or a variable", \.unaccented),
+		("an accented letter in an argument or a variable", \.decomposed),
 	],
 	operations: [
 		("run", { command in

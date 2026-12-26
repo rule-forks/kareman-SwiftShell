@@ -38,7 +38,7 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 
 `Process.launchThrowably()` and `Process.finish()`, which SwiftShell adds to Foundation's `Process`, still run the `Process` that the caller made. A handler that `onCompletion` takes after the command has already ended is called at once.
 
-`rule codes fork input` gives both packages the same commands, made from a seed by `Tests/Same Input`, and finds the input difference below and no other.
+`rule codes fork input` gives both packages the same commands, made from a seed by `Tests/Same Input`, and finds the input differences below and no other.
 
 On Linux, SwiftShell now and then leaves a descriptor of its own program open in a command, because Foundation lists the open descriptors before it starts the command and closes only those. This package's commands get their three streams and nothing else. No input decides when that happens, so the comparison asks after one descriptor that the program holds open, which neither side passes on.
 
@@ -47,6 +47,7 @@ On Linux, SwiftShell now and then leaves a descriptor of its own program open in
 - added `MainContext`: it conforms to `Sendable` and `SendableMetatype`, because the global `main` that holds it is read from any thread and Swift 6 asks this of a global. The class is SwiftShell's, unchanged, and does not lock.
 - different `SwiftShell.Files` on macOS: it is declared `nonisolated(unsafe)`, because Foundation's `FileManager` is not `Sendable` there and Swift 6 asks this of a global. It holds the same `FileManager.default`, and every use of it compiles as before.
 - input `a command that cannot be started`: for a path that is missing or not executable, `exitcode` and `succeeded` answer 127 and false, where SwiftShell ends the program inside Foundation's `terminationStatus`. 127 is the code SwiftShell documents for `CommandError.inAccessibleExecutable`.
+- input `an accented letter in an argument or a variable` on macOS: the command gets the letter in the form the caller wrote it, as on Linux. SwiftShell's command gets it as a letter and its accent apart (`é` as `e` and U+0301), because Foundation's `Process` changes it on macOS. The two look the same and differ in their bytes.
 
 ## License
 
