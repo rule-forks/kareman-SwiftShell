@@ -5,7 +5,14 @@ import SwiftShell
 let held: Int32 = 200
 _ = dup2(2, held)
 
-/// One command with its arguments, environment, directory and input.
+/// A way SwiftShell runs a command.
+enum Way: CaseIterable {
+	case run
+	case print
+	case asynchronously
+}
+
+/// One command with its arguments, environment, directory and input, and the one way it is run.
 struct Command {
 	var executable: String
 	var arguments: [String]
@@ -14,9 +21,10 @@ struct Command {
 	var input: String
 	var combined: Bool
 	var launches: Bool
+	var way: Way
 
 	var text: String {
-		"\(executable) \(arguments.map { $0.debugDescription }.joined(separator: " ")) env \(environment.sorted { $0.key < $1.key }) in \(directory) stdin \(input.debugDescription) combined \(combined)"
+		"\(executable) \(arguments.map { $0.debugDescription }.joined(separator: " ")) env \(environment.sorted { $0.key < $1.key }) in \(directory) stdin \(input.debugDescription) combined \(combined) way \(way)"
 	}
 
 	init(_ random: inout Random) {
@@ -28,6 +36,7 @@ struct Command {
 		input = random.chance(40) ? "first " + word() + "\nsecond\n" : ""
 		combined = random.chance(25)
 		launches = true
+		way = .run
 		arguments = []
 		executable = "/bin/bash"
 		// On macOS the original ends or hangs on a command that cannot be started, and a hang costs the program's 20 seconds.
@@ -60,6 +69,17 @@ struct Command {
 			executable = "/bin/sh"
 			arguments = ["-c", "printf '%s\\n' \"$@\"; test $# -gt 1", "sh"] + (0..<random.number(0...3)).map { _ in word() }
 		}
+		// One way for each input: all three for each take the original more than half an hour on macOS.
+		way = random.pick(Way.allCases)
+	}
+
+	/// The same command without accents in its arguments and variables.
+	var unaccented: Command {
+		func plain(_ text: String) -> String { text.folding(options: .diacriticInsensitive, locale: nil) }
+		var command = self
+		command.arguments = arguments.map(plain)
+		command.environment = environment.mapValues(plain)
+		return command
 	}
 
 	var context: CustomContext {
@@ -78,6 +98,11 @@ struct Command {
 	}
 }
 
+/// On macOS the original hangs on some commands that cannot be started. Five seconds show that as well as the program's 20.
+func limit(_ command: Command) {
+	if !command.launches { alarm(5) }
+}
+
 func shown(_ text: String) -> String {
 	text.count > 400 ? "\(text.count) characters \(text.prefix(20).debugDescription)" : text.debugDescription
 }
@@ -85,21 +110,28 @@ func shown(_ text: String) -> String {
 Same(
 	make: Command.init,
 	show: \.text,
-	causes: [("a command that cannot be started", { command in
-		guard !command.launches else { return command }
-		var command = command
-		command.executable = "/bin/true"
-		command.launches = true
-		return command
-	})],
+	causes: [
+		("a command that cannot be started", { command in
+			guard !command.launches else { return command }
+			var command = command
+			command.executable = "/usr/bin/true"
+			command.launches = true
+			return command
+		}),
+		("an accented letter in an argument or a variable", \.unaccented),
+	],
 	operations: [
 		("run", { command in
+			guard command.way == .run else { return "not run" }
+			limit(command)
 			let result = command.context.run(command.executable, command.arguments, combineOutput: command.combined)
 			let error = result.error.map(String.init(describing:)) ?? "none"
 			guard command.launches else { return "error \(error) succeeded \(result.succeeded)" }
 			return "exit \(result.exitcode) error \(error) out \(shown(result.stdout)) err \(shown(result.stderror))"
 		}),
 		("run and print", { command in
+			guard command.way == .print else { return "not run" }
+			limit(command)
 			var context = command.context
 			let (writer, reader) = streams()
 			let (errorWriter, errorReader) = streams()
@@ -122,7 +154,7 @@ Same(
 		}),
 		("run asynchronously", { command in
 			// A command that cannot start ends the program, in both.
-			guard command.launches, !command.arguments.contains(where: { $0.contains("head -c") }) else { return "not run" }
+			guard command.way == .asynchronously, command.launches, !command.arguments.contains(where: { $0.contains("head -c") }) else { return "not run" }
 			let running = command.context.runAsync(command.executable, command.arguments)
 			var thrown = "nothing"
 			do { try running.finish() } catch { thrown = String(describing: error) }
