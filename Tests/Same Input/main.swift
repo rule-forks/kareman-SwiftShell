@@ -1,6 +1,10 @@
 import Foundation
 import SwiftShell
 
+/// An open descriptor that is not close-on-exec, at a number no pipe of either side reaches.
+let held: Int32 = 200
+_ = dup2(2, held)
+
 /// One command with its arguments, environment, directory and input.
 struct Command {
 	var executable: String
@@ -26,7 +30,10 @@ struct Command {
 		launches = true
 		arguments = []
 		executable = "/bin/bash"
-		switch random.number(0...9) {
+		// On macOS the original ends or hangs on a command that cannot be started, and a hang costs the program's 20 seconds.
+		// One input in 200 shows that listed difference often enough and leaves the time to the others.
+		let kind = random.number(0...9)
+		switch kind == 8 && !random.chance(5) ? 9 : kind {
 		case 0:
 			executable = random.pick(["echo", "/bin/echo", "printf"])
 			arguments = (0..<random.number(1...4)).map { _ in word() }
@@ -44,7 +51,8 @@ struct Command {
 		case 6:
 			arguments = ["-c", "yes | head -n \(random.number(1...3)); echo ${PIPESTATUS[@]}"]
 		case 7:
-			arguments = ["-c", "for f in 3 4 5 6 7 8 9; do (: >&$f) 2>/dev/null && echo open $f; done; echo end"]
+			// One descriptor that this program holds open. The original at times lets one of its own through, which no input decides.
+			arguments = ["-c", "(: >&\(held)) 2>/dev/null && echo open; echo end"]
 		case 8:
 			executable = random.pick(["notachance", "/no/such/file", "/etc/hosts"])
 			launches = false

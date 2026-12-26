@@ -40,6 +40,8 @@ Name the branch `main`: there are no version tags until rule.codes' packages hav
 
 `rule codes fork input` gives both packages the same commands, made from a seed by `Tests/Same Input`, and finds the input difference below and no other.
 
+On Linux, SwiftShell now and then leaves a descriptor of its own program open in a command, because Foundation lists the open descriptors before it starts the command and closes only those. This package's commands get their three streams and nothing else. No input decides when that happens, so the comparison asks after one descriptor that the program holds open, which neither side passes on.
+
 ## What differs from SwiftShell 5.1.1
 
 - added `MainContext`: it conforms to `Sendable` and `SendableMetatype`, because the global `main` that holds it is read from any thread and Swift 6 asks this of a global. The class is SwiftShell's, unchanged, and does not lock.
