@@ -7,7 +7,7 @@ internal import Process
     let executable: String
     let arguments: [String]
     let environment: [String: String]
-    let directory: String
+    let directory: Path::Path?
     var standardInput: FileHandle
     var standardOutput: FileHandle
     var standardError: FileHandle
@@ -23,7 +23,7 @@ internal import Process
         executable: String,
         arguments: [String],
         environment: [String: String],
-        directory: String,
+        directory: Path::Path?,
         standardInput: FileHandle,
         standardOutput: FileHandle,
         standardError: FileHandle
@@ -42,7 +42,7 @@ extension Launch {
 
     func launchThrowably() throws {
         let inaccessible = CommandError.inAccessibleExecutable(path: URL(fileURLWithPath: executable).lastPathComponent)
-        guard Files.isExecutableFile(atPath: executable) else { throw inaccessible }
+        guard Files.isExecutableFile(atPath: executable), let directory else { throw inaccessible }
         let child: Kernel.Process.ID
         do {
             let configuration = Process::Process.Spawn.Configuration(
@@ -52,12 +52,12 @@ extension Launch {
                 stdin: Self.stream(standardInput),
                 stdout: Self.stream(standardOutput),
                 stderr: Self.stream(standardError),
-                directory: try Path::Path(validating: directory)
+                directory: directory
             )
             child = try Process::Process.Spawn.spawn(configuration).id
         } catch {
             var isDirectory: ObjCBool = false
-            guard unsafe Files.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue else { throw inaccessible }
+            guard unsafe Files.fileExists(atPath: directory.string, isDirectory: &isDirectory), isDirectory.boolValue else { throw inaccessible }
             throw error
         }
         state.withLock { id = child }

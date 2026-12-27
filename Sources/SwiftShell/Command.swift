@@ -6,6 +6,7 @@
 
 import Dispatch
 public import Foundation
+internal import Path
 
 public func exit<T>(errormessage: T, errorcode: Int = 1, file: String = #filePath, line: Int = #line) -> Never {
     #if DEBUG
@@ -16,7 +17,7 @@ public func exit<T>(errormessage: T, errorcode: Int = 1, file: String = #filePat
     exit(Int32(errorcode))
 }
 
-public func exit(_ error: any Error, file: String = #filePath, line: Int = #line) -> Never {
+public func exit(_ error: any Swift.Error, file: String = #filePath, line: Int = #line) -> Never {
     if let commanderror = error as? CommandError {
         exit(errormessage: commanderror, errorcode: commanderror.errorcode, file: file, line: line)
     } else {
@@ -42,11 +43,18 @@ extension CommandRunning {
             return path.isEmpty ? executable : path
         }
 
+        let directory: Path::Path?
+        do throws(Path::Path.Error) {
+            directory = try Path::Path(validating: URL(fileURLWithPath: context.currentdirectory, isDirectory: true).path)
+        } catch {
+            directory = nil
+        }
+
         return Launch(
             executable: URL(fileURLWithPath: path(for: executable)).path,
             arguments: args,
             environment: context.env,
-            directory: URL(fileURLWithPath: context.currentdirectory, isDirectory: true).path,
+            directory: directory,
             standardInput: context.stdin.filehandle,
             standardOutput: context.stdout.filehandle,
             standardError: context.stderror.filehandle
@@ -54,7 +62,7 @@ extension CommandRunning {
     }
 }
 
-public enum CommandError: Error, Equatable {
+public enum CommandError: Swift.Error, Equatable {
     case returnedErrorCode(command: String, errorcode: Int)
 
     case inAccessibleExecutable(path: String)
@@ -162,12 +170,12 @@ public class PrintedAsyncCommand {
         }
     }
 
-    convenience init(launch process: Launch, file: String, line: Int) {
+    convenience init(launch process: Launch, failure: (any Swift.Error) -> Never) {
         self.init(unlaunched: process, combineOutput: false)
         do {
             try process.launchThrowably()
         } catch {
-            exit(errormessage: error, file: file, line: line)
+            failure(error)
         }
     }
 
@@ -243,12 +251,12 @@ public final class AsyncCommand: PrintedAsyncCommand {
 extension CommandRunning {
     public func runAsync(_ executable: String, _ args: Any..., file: String = #filePath, line: Int = #line) -> AsyncCommand {
         let stringargs = args.flatten().map(String.init(describing:))
-        return AsyncCommand(launch: createProcess(executable, args: stringargs), file: file, line: line)
+        return AsyncCommand(launch: createProcess(executable, args: stringargs)) { exit(errormessage: $0, file: file, line: line) }
     }
 
     public func runAsyncAndPrint(_ executable: String, _ args: Any..., file: String = #filePath, line: Int = #line) -> PrintedAsyncCommand {
         let stringargs = args.flatten().map(String.init(describing:))
-        return PrintedAsyncCommand(launch: createProcess(executable, args: stringargs), file: file, line: line)
+        return PrintedAsyncCommand(launch: createProcess(executable, args: stringargs)) { exit(errormessage: $0, file: file, line: line) }
     }
 }
 
