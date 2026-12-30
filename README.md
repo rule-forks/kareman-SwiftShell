@@ -1,8 +1,8 @@
 # kareman-SwiftShell
 
-Building this package gives a work under the AGPL 3.0 (`LICENSE`) or under rule.codes' commercial licence, sold at https://rule.codes.
+A fork of [kareman/SwiftShell](https://github.com/kareman/SwiftShell) 5.1.1: its API over rule.codes' packages. Not affiliated with kareman.
 
-A fork of `kareman/SwiftShell`. Not affiliated with `kareman`.
+The original is the work of kareman, under the MIT licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-MIT`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
 The API of [SwiftShell](https://github.com/kareman/SwiftShell) 5.1.1, with commands run by rule.codes' [process](https://github.com/rule-codes/process) in place of Foundation's `Process`.
 
@@ -49,6 +49,11 @@ On Linux, SwiftShell now and then leaves a descriptor of its own program open in
 - input `a command that cannot be started`: for a path that is missing or not executable, `exitcode` and `succeeded` answer 127 and false, where SwiftShell ends the program inside Foundation's `terminationStatus`. 127 is the code SwiftShell documents for `CommandError.inAccessibleExecutable`.
 - input `an accented letter in an argument or a variable` on macOS: the command gets the letter in the form the caller wrote it, as on Linux. SwiftShell's command gets it as a letter and its accent apart (`é` as `e` and U+0301), because Foundation's `Process` changes it on macOS. The two look the same and differ in their bytes.
 
+## Notice
+
+The names, tests and code of SwiftShell are Kåre Morstøl's, under the MIT licence in `LICENSE-MIT`. Each file that comes from SwiftShell keeps its notice.
+
 ## License
 
-This package's own code is under AGPL 3.0 only, in `LICENSE`. rule.codes sells a commercial licence for it at https://rule.codes. The names, tests and code of SwiftShell are Kåre Morstøl's, under the MIT licence in `LICENSE-MIT`. Each file that comes from SwiftShell keeps its notice.
+- rule.codes' own code: the AGPL 3.0 only (`LICENSE`), or the [commercial licence](https://rule.codes/licence), which is not on sale yet.
+- The original's code: the MIT licence (`LICENSE-MIT`).
